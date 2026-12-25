@@ -1,21 +1,22 @@
 # Four-qubit Chebyshev primitives with Yesterday
 
-Run from the Skuld repository root with Python 3.11+, NumPy, PyTorch,
-JDK 21+ and kotlinc with JVM 21 support. Build the Yesterday simulator
-1.0.0 JAR separately. Pass its path with `--jar` or `YESTERDAY_JAR` if
-the local default in `meson.py` does not apply. The driver compiles the
-Kotlin bridge in a temporary directory. No network access is needed.
+The entire computation runs on the JVM. Use JDK 21+ and kotlinc with JVM 21
+support. The launcher compiles the Kotlin sources into a temporary JAR.
+It uses the local Yesterday 1.0.0 simulator build and Apache Commons Math
+3.6.1 from the local Maven cache for SVD. Override either location with
+`YESTERDAY_JAR` or `MATH_JAR` (absolute paths). No downloads are performed.
+
+From this directory run one of the following commands.
 
 ```sh
-source ~/.jasher/bin/activate
-python research/experiments/flat/54-yesterday-chebyshev/meson.py --smoke
-python research/experiments/flat/54-yesterday-chebyshev/meson.py
+./run.sh --smoke
+./run.sh
 ```
 
-On other systems use `conda activate jasher`. Smoke uses 10³ training
+Smoke uses 10³ training
 points, 6³ modes and 32 independent validation points. The full run uses
 80 × 64 × 64 training points, 64 × 48 × 48 modes and 512 validation points.
-Each site supplies all eight values from `physics.integrand_transformed`
+Meson.kt evaluates all eight channels using the equations from research/physics.py
 with its original coordinate maps and finite cutoff.
 
 ## Model
