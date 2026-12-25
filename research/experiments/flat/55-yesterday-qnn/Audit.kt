@@ -3,7 +3,6 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipFile
-import skuld.QuantumPrimitive
 
 // Reload the saved model without access to any reference integral.
 fun main(args: Array<String>) {

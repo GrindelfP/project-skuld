@@ -1,5 +1,3 @@
-package skuld
-
 import java.util.Random
 import kotlin.math.*
 import to.north.yesterday.circuit.Circuit

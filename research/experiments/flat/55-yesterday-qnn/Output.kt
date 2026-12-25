@@ -56,7 +56,7 @@ private fun references(flat: Path): List<BigDecimal> {
     }
 }
 
-fun report(root: Path, out: Path, net: skuld.QuantumPrimitive, scales: DoubleArray,
+fun report(root: Path, out: Path, net: QuantumPrimitive, scales: DoubleArray,
            estimates: DoubleArray, defects: DoubleArray, metadata: String) {
     ZipOutputStream(Files.newOutputStream(out.resolve("model.npz"))).use {
         it.array("parameters", intArrayOf(net.width, net.stride), net.p)

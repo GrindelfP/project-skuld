@@ -13,7 +13,7 @@ on each wire. For input coordinate uⱼ the angle is atan(zⱼ) − π/2, where
 zⱼ = exp(ρⱼ)(uⱼ − cⱼ). The neuron output is the expectation of Z⊗Z⊗Z.
 Eight linear heads share the hidden layer. There are 1,088 trainable scalars
 (192 state angles, 192 centres, 192 log inverse widths and 512 weights).
-The network implementation is in [QuantumPrimitive.kt](../../../../skuld-lib/kotlin/QuantumPrimitive.kt).
+The network implementation is in [QuantumPrimitive.kt](QuantumPrimitive.kt).
 
 Training minimises the mean squared difference between mixed third derivatives
 and the eight pointwise targets, divided channelwise by the target RMS from

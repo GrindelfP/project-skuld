@@ -7,7 +7,7 @@ for jar in "$yesterday"; do
 done
 build=$(mktemp -d)
 trap 'rm -f "$build/experiment.jar"; rmdir "$build"' EXIT
-kotlinc Audit.kt Meson.kt ../../../../skuld-lib/kotlin/QuantumPrimitive.kt Output.kt -classpath "$yesterday" -jvm-target 21 \
+kotlinc Audit.kt Meson.kt QuantumPrimitive.kt Output.kt -classpath "$yesterday" -jvm-target 21 \
     -include-runtime -d "$build/experiment.jar"
 main=MesonKt
 if [[ ${1:-} == --audit ]]; then main=AuditKt; shift; fi
