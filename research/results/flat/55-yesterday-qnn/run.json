@@ -1,0 +1,8 @@
+{
+"seed": 42, "width": 64, "batch": 256, "steps": 6000,
+"parameters": 1088, "changed_state_angles": 192,
+"gradient_check_max_abs": 4.7986503659558366E-11, "initial_validation_l2": 1.0089492569942946,
+"test_sites": 16384, "model_circuit_calls": 2689984,
+"elapsed_seconds": 22.406986958,
+"digits": {"min":2.980193792568956, "mean":3.534748478471942, "max":4.337314937327943}
+}
