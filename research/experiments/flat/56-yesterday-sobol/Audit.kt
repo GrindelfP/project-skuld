@@ -1,45 +1,30 @@
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.file.Files
-import java.nio.file.Path
-import java.util.zip.ZipFile
+import java.util.Random
+import kotlin.math.*
 
-// Reload the saved model without access to any reference integral.
-fun main(args: Array<String>) {
-    val root = get_mirror_path(Path.of(args.single()).toRealPath(), "results")
-    val net = QuantumPrimitive(96, CHANNELS, 42L)
-    val initial = net.p.copyOf()
-    val scales = DoubleArray(CHANNELS)
-    ZipFile(root.resolve("model.npz").toFile()).use { zip ->
-        fun load(name: String, values: DoubleArray) {
-            val bytes = zip.getInputStream(zip.getEntry("$name.npy")).use { it.readBytes() }
-            val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            buf.position(10 + buf.getShort(8).toInt())
-            require(buf.remaining() == values.size * 8)
-            buf.asDoubleBuffer().get(values)
-        }
-        load("parameters", net.p)
-        load("scales", scales)
+fun audit(): Double {
+    val rng = Random(127)
+    val net = Network(List(3) { Branch(4, DoubleArray(12){rng.nextDouble()}, rng) },rng)
+    val v = DoubleArray(12*12*12*CHANNELS) { rng.nextGaussian()/100 }
+    fun objective(): Double {
+        val y = net.predict()
+        return v.indices.sumOf { v[it]*y[it] }
     }
-    val trained = defects(net, scales, 16384, 9876)
-    val groups = listOf("angle" to 0..2, "centre" to 3..5, "log_rate" to 6..8,
-                        "output_weight" to (9 until net.stride))
-    val checks = groups.map { (name, offsets) ->
-        val indices = net.p.indices.filter { it % net.stride in offsets }
-        val changed = indices.count { kotlin.math.abs(net.p[it] - initial[it]) > 1e-8 }
-        val distance = kotlin.math.sqrt(indices.sumOf {
-            val d = net.p[it] - initial[it]
-            d*d
-        })
-        println("$name: $changed of ${indices.size} changed")
-        "$name,${indices.size},$changed,$distance"
+    net.predict()
+    net.backward(v)
+    var worst = 0.0
+    fun checkOne(p: DoubleArray, g: DoubleArray, i: Int) {
+        val save = p[i]
+        p[i] = save+1e-5
+        val plus = objective()
+        p[i] = save-1e-5
+        val minus = objective()
+        p[i] = save
+        val err = abs(g[i]-(plus-minus)/2e-5)
+        worst = max(worst,err)
     }
-    Files.write(root.resolve("parameter-audit.csv"),
-        listOf("group,count,changed_above_1e-8,l2_displacement") + checks)
-    for (i in net.p.indices) if (i % net.stride < 3) net.p[i] = initial[i]
-    val reset = defects(net, scales, 16384, 9876)
-    val rows = listOf("integral,trained_relative_l2,reset_angles_relative_l2") +
-        trained.indices.map { "I_${it+1},${trained[it]},${reset[it]}" }
-    Files.write(root.resolve("angle-audit.csv"), rows)
-    println("Mean test relative L2: trained=${trained.average()} reset=${reset.average()}")
+    for (b in net.branches) for (i in b.p.indices) checkOne(b.p,b.g,i)
+    for (i in net.weights.indices step 17) checkOne(net.weights,net.grad,i)
+    println("Gradient check $worst")
+    check(worst < 1e-6)
+    return worst
 }

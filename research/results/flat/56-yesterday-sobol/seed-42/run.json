@@ -1,0 +1,6 @@
+{
+      "seed": 42, "widths": [60, 44, 46], "steps": 160,
+      "training_sites": 971520, "test_sites": 185193,
+      "parameters": 971970, "gradient_audit": 1.2506932284533229E-11,
+      "calls": 241200, "seconds": 18.422052833, "max_test_l2": 3.6796889875906784E-13
+    }

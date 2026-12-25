@@ -56,29 +56,61 @@ private fun references(flat: Path): List<BigDecimal> {
     }
 }
 
-fun report(root: Path, out: Path, net: QuantumPrimitive, scales: DoubleArray,
-           estimates: DoubleArray, defects: DoubleArray, metadata: String) {
-    ZipOutputStream(Files.newOutputStream(out.resolve("model.npz"))).use {
-        it.array("parameters", intArrayOf(net.width, net.stride), net.p)
-        it.array("scales", intArrayOf(CHANNELS), scales)
-        it.array("estimates", intArrayOf(CHANNELS), estimates)
-    }
-    val refs = references(root.parent)
-    val scores = DoubleArray(CHANNELS)
-    Files.newBufferedWriter(out.resolve("integrals.csv")).use { csv ->
-        csv.appendLine("integral,a,b,m,n,t_max,estimate,reference,relative_error,correct_digits,validation_relative_l2")
-        for (c in estimates.indices) {
-            val ref = refs[c]
-            val error = (BigDecimal(estimates[c]) - ref).abs().divide(ref.abs(), MathContext(70))
-            scores[c] = -log10(error.toDouble())
-            check(scores[c].isFinite())
-            val id = "I_${c + 1}"
-            val params = parameters(c).joinToString(",")
-            csv.appendLine("$id,$params,$T_MAX,${estimates[c]},$ref,$error,${scores[c]},${defects[c]}")
-            println("$id = ${estimates[c]}  digits=${scores[c]}  residual=${defects[c]}")
+
+fun save(out: Path, net: Network, estimates:DoubleArray, errors:DoubleArray) {
+    ZipOutputStream(Files.newOutputStream(out.resolve("model.npz"))).use { zip ->
+        for ((i,b) in net.branches.withIndex()) {
+            zip.array("branch$i", intArrayOf(b.width,3),b.p)
+            zip.array("inputs$i", intArrayOf(b.x.size),b.x)
         }
+        zip.array("weights", intArrayOf(CHANNELS,*net.branches.map {it.width}.toIntArray()),net.weights)
+        zip.array("estimates",intArrayOf(CHANNELS),estimates)
+        zip.array("test_l2",intArrayOf(CHANNELS),errors)
     }
-    val digits = """{"min":${scores.min()}, "mean":${scores.average()}, "max":${scores.max()}}"""
-    println("Relative digits: $digits")
-    Files.writeString(out.resolve("run.json"), "{\n$metadata\n\"digits\": $digits\n}\n")
+}
+
+private fun reload(out: Path): Pair<DoubleArray,DoubleArray> {
+    java.util.zip.ZipFile(out.resolve("model.npz").toFile()).use { zip ->
+        fun read(name:String):DoubleArray {
+            val bytes = zip.getInputStream(zip.getEntry("$name.npy")).use { it.readBytes() }
+            val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            buf.position(10 + buf.getShort(8).toInt())
+            check(buf.remaining()%8==0)
+            return DoubleArray(buf.remaining()/8).also { buf.asDoubleBuffer().get(it) }
+        }
+        val rng = java.util.Random(1)
+        val branches = List(3) { j ->
+            val p = read("branch$j")
+            Branch(p.size/3,read("inputs$j"),rng).also { p.copyInto(it.p); it.forward() }
+        }
+        val net = Network(branches,rng)
+        read("weights").copyInto(net.weights)
+        val estimates = corners(net)
+        val saved = read("estimates")
+        check(estimates.indices.all { kotlin.math.abs(estimates[it]-saved[it]) < 1e-13 })
+        return saved to read("test_l2")
+    }
+}
+
+// Only the explicit --score command calls this function. Load every model
+// and independently repeat the corner readout before opening any reference.
+fun score(root: Path,seeds:List<Long>) {
+    val runs = seeds.map { reload(root.resolve("seed-$it")) }
+    val refs = references(root.parent)
+    val summary = mutableListOf("seed,min_digits,mean_digits,max_digits,max_relative_error,under_1e-10")
+    for ((idx,seed) in seeds.withIndex()) {
+        val (values,defects) = runs[idx]
+        val errors = refs.indices.map { c ->
+            (BigDecimal(values[c])-refs[c]).abs().divide(refs[c].abs(),MathContext(70))
+        }
+        val scores = errors.map { -log10(it.toDouble()) }
+        val rows = mutableListOf("integral,a,b,m,n,t_max,estimate,reference,relative_error,correct_digits,test_relative_l2")
+        for (c in values.indices) {
+            rows.add("I_${c+1},${parameters(c).joinToString(",")},$T_MAX,${values[c]},${refs[c]},${errors[c]},${scores[c]},${defects[c]}")
+        }
+        Files.write(root.resolve("seed-$seed/integrals.csv"),rows)
+        summary.add("$seed,${scores.min()},${scores.average()},${scores.max()},${errors.max().toDouble()},${errors.count { it < BigDecimal("1e-10") }}")
+        println(summary.last())
+    }
+    Files.write(root.resolve("summary.csv"),summary)
 }

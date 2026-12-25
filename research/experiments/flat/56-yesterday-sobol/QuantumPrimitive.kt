@@ -4,160 +4,129 @@ import to.north.yesterday.circuit.Circuit
 import to.north.yesterday.circuit.extensions.*
 import to.north.yesterday.simulator.StateVectorSimulator
 
-/** A hidden layer of entangled variational circuits with a shared linear output layer.
- * Per unit: 3 state angles, 3 input centres, 3 log widths (inverse), then output weights.
- * Each circuit returns the ZZZ expectation after the data rotations.
- */
-class QuantumPrimitive(val width: Int, val outputs: Int, seed: Long) {
-    private val simulator = StateVectorSimulator()
-    val stride = 9 + outputs
-    val p = DoubleArray(width * stride)
-    val grad = DoubleArray(p.size)
+// One branch per coordinate. Each neuron owns a trainable state angle,
+// measurement angle and input slope. No sample values enter normalisation.
+class Branch(val width: Int, val x: DoubleArray, rng: Random) {
+    private val sim = StateVectorSimulator()
     var calls = 0L
-        private set
-    private val moments = Array(width) { DoubleArray(8) }
-    private val adj = Array(width) { DoubleArray(8) }
-    private val jac = Array(width) { DoubleArray(6) }
-    private val hidden = DoubleArray(width)
-    private val z = DoubleArray(3)
-    private val rates = DoubleArray(3)
-    private val cache = Array(width) { DoubleArray(8) }
-
+    val p = DoubleArray(3*width)
+    val g = DoubleArray(p.size)
+    private val norm = DoubleArray(width)
+    private val mix = Array(width) { DoubleArray(width) }
+    val activations = Array(width) { DoubleArray(x.size) }
+    private val a = DoubleArray(width)
+    private val b = DoubleArray(width)
     init {
-        val rng = Random(seed)
-        for (h in 0 until width) {
-            val b = h * stride
-            for (j in 0..2) {
-                p[b+j] = 0.55 * rng.nextGaussian()
-                p[b+3+j] = rng.nextDouble()
-                p[b+6+j] = ln(2.0 + 5.0 * rng.nextDouble())
-            }
-            for (c in 0 until outputs) p[b+9+c] = 0.001 * rng.nextGaussian()
+        for (i in 0 until width) {
+            p[3*i] = 0.85 + 0.5*rng.nextDouble()
+            p[3*i+1] = (if (i%2==0) PI/2 else 0.0) + 0.26*(rng.nextDouble()-0.5)
+            p[3*i+2] = (i+0.45+0.32*rng.nextDouble())*1.86
         }
     }
 
-    private fun simulate(b: Int, data: DoubleArray? = null, shift: Int = -1, delta: Double = 0.0): DoubleArray {
-        val circuit = Circuit(3) {
-            for (j in 0..2) {
-                if (j > 0) cx(j-1, j)
-                ry(p[b+j] + if (j == shift) delta else 0.0, j)
-            }
-            if (data != null) for (j in 0..2) ry(data[j], j)
+    // Z tensor Z on the complete circuit. All gate angles in the network
+    // are trained. Shifting the data angle implements its input derivative.
+    private fun circuit(i: Int, angle: Double, dt: Double=0.0, db: Double=0.0): Double {
+        val circuit = Circuit(2) {
+            ry(p[3*i]+dt, 0)
+            cx(0,1)
+            ry(p[3*i+1]+db, 0)
+            ry(angle,1)
         }
-        val state = simulator.run(circuit)
+        val state = sim.run(circuit)
         calls++
-        // All operations are real. Yesterday numbers wire zero as the low bit.
-        return DoubleArray(8) { state.amplitude(it).real }
+        return state.probability(0)+state.probability(3)-state.probability(1)-state.probability(2)
     }
 
-    // mask selects X instead of Z on each wire. Compute all eight Pauli
-    // expectations from the same exact state, never from the training targets.
-    private fun pauli(psi: DoubleArray, mask: Int): Double {
-        var e = 0.0
-        for (i in 0..7) {
-            val term = psi[i] * psi[i xor mask]
-            e += if ((i and mask.inv()).countOneBits() % 2 == 0) term else -term
-        }
-        return e
+    // For one data gate, <ZZ> = a cos(angle) + b sin(angle).
+    // a and b are measured again after each update of the variational state.
+    private fun feature(i: Int, u: Double): Double {
+        val w = p[3*i+2]
+        val t = w*(u-0.5)
+        return w*(b[i]*cos(t)-a[i]*sin(t))
     }
 
-    fun prepare() {
-        grad.fill(0.0)
-        for (h in 0 until width) {
-            adj[h].fill(0.0)
-            val psi = simulate(h * stride)
-            for (m in 0..7) moments[h][m] = pauli(psi, m)
+    fun forward() {
+        val n = x.size
+        for (i in 0 until width) {
+            a[i] = circuit(i,0.0)
+            b[i] = circuit(i,PI/2)
+            val y = activations[i]
+            for (s in x.indices) y[s] = feature(i,x[s])
+            // Differentiable feature decorrelation on the batch. The mixing
+            // statistics also act on primitives when evaluating the corners.
+            mix[i].fill(0.0)
+            repeat(2) {
+                for (j in 0 until i) {
+                    val q = activations[j]
+                    var r = 0.0
+                    for (s in x.indices) r += y[s]*q[s]
+                    r /= n
+                    mix[i][j] += r
+                    for (s in x.indices) y[s] -= r*q[s]
+                }
+            }
+            norm[i] = sqrt(y.sumOf { it*it } / n)
+            check(norm[i] > 1e-14)
+            for (s in x.indices) y[s] /= norm[i]
         }
     }
 
-    // Ry(a)† Z Ry(a) = Z cos(a) - X sin(a), a = atan(z) - pi/2.
-    // The derivative w.r.t. u is rate*(Z - z X)/(1+z²)^(3/2).
-    private fun unit(h: Int, x: DoubleArray): Double {
-        val products = cache[h]
-        val b = h * stride
-        var scale = 1.0
-        for (j in 0..2) {
-            rates[j] = exp(p[b+6+j])
-            z[j] = rates[j] * (x[j] - p[b+3+j])
-            val d = 1 + z[j]*z[j]
-            scale *= rates[j] / (d * sqrt(d))
-        }
-        products[0] = scale
-        for (j in 0..2) {
-            val bit = 1 shl j
-            for (m in 0 until bit) products[m+bit] = -z[j] * products[m]
-        }
-        var y = 0.0
-        for (m in 0..7) {
-            y += moments[h][m] * products[m]
-        }
-        for (j in 0..2) {
-            val bit = 1 shl j
-            var dz = -3 * z[j] * y / (1 + z[j]*z[j])
-            for (m in 0..7) if (m and bit == 0) dz -= moments[h][m+bit] * products[m]
-            jac[h][j] = -rates[j] * dz
-            jac[h][j+3] = y + z[j] * dz
+    fun infer(u: Double, primitive: Boolean): DoubleArray {
+        val y = DoubleArray(width)
+        for (i in y.indices) {
+            // Subtract the lower-face constant BEFORE decorrelation to avoid
+            // catastrophic cancellation of unconstrained primitive offsets.
+            var v = if (primitive) circuit(i, p[3*i+2]*(u-0.5)) - circuit(i,-0.5*p[3*i+2]) else feature(i,u)
+            for (j in 0 until i) v -= mix[i][j]*y[j]
+            y[i] = v/norm[i]
         }
         return y
     }
 
-    fun predict(x: DoubleArray): DoubleArray {
-        val result = DoubleArray(outputs)
-        for (h in 0 until width) {
-            hidden[h] = unit(h, x)
-            for (c in result.indices) result[c] += p[h*stride+9+c] * hidden[h]
-        }
-        return result
-    }
-
-    /** Accumulate immediately after predict(x). */
-    fun backward(dy: DoubleArray) {
-        for (h in 0 until width) {
-            val b = h * stride
-            var back = 0.0
-            for (c in dy.indices) {
-                back += p[b+9+c] * dy[c]
-                grad[b+9+c] += hidden[h] * dy[c]
-            }
-            for (j in 0..5) grad[b+3+j] += back * jac[h][j]
-            for (m in 0..7) adj[h][m] += back * cache[h][m]
+    fun checkShift(u: Double) {
+        for (i in 0 until width) {
+            val w = p[3*i+2]
+            val t = w*(u-0.5)
+            val ref = w*(circuit(i,t+PI/2)-circuit(i,t-PI/2))/2
+            check(abs(feature(i,u)-ref) < 1e-10)
         }
     }
 
-    fun finishGradient() {
-        for (h in 0 until width) for (j in 0..2) {
-            val b = h * stride
-            val plus = simulate(b, shift=j, delta=PI/2)
-            val minus = simulate(b, shift=j, delta=-PI/2)
-            for (m in 0..7) grad[b+j] += adj[h][m] * (pauli(plus,m) - pauli(minus,m)) / 2
-        }
-    }
-
-    // Independent full circuits for both corner readout and derivative audit.
-    fun direct(x: DoubleArray, derivative: Boolean): DoubleArray {
-        val result = DoubleArray(outputs)
-        for (h in 0 until width) {
-            val b = h * stride
-            var chain = 1.0
-            val angles = DoubleArray(3) { j ->
-                val s = exp(p[b+6+j])
-                val t = s * (x[j] - p[b+3+j])
-                chain *= s / (1 + t*t)
-                atan(t) - PI/2
-            }
-            var value = 0.0
-            if (derivative) {
-                for (m in 0..7) {
-                    val shifted = DoubleArray(3) { j ->
-                        angles[j] + if (m and (1 shl j) == 0) PI/2 else -PI/2
-                    }
-                    val v = pauli(simulate(b, shifted), 0)
-                    value += if (m.countOneBits() % 2 == 0) v else -v
+    // Reverse the batch normalisation. For raw column v_i = sum_j q_j R_ji,
+    // q_j^T q_i = n delta_ij. Account for both q_i and earlier q_j.
+    fun backward(d: Array<DoubleArray>) {
+        for (i in width-1 downTo 0) {
+            val v = d[i]
+            for (j in 0..i) {
+                val q = activations[j]
+                var proj = 0.0
+                for (s in x.indices) proj += v[s]*q[s]
+                proj /= x.size
+                for (s in x.indices) {
+                    v[s] -= proj*q[s]
+                    if (j<i) d[j][s] -= proj*activations[i][s]
                 }
-                value *= chain / 8
-            } else value = pauli(simulate(b, angles), 0)
-            for (c in result.indices) result[c] += value * p[b+9+c]
+            }
+            for (s in x.indices) v[s] /= norm[i]
+            for (j in 0 until i) for (s in x.indices) d[j][s] -= mix[i][j]*v[s]
+            var da = 0.0
+            var db = 0.0
+            var dw = 0.0
+            val w = p[3*i+2]
+            for (s in x.indices) {
+                val t = w*(x[s]-0.5)
+                val c = cos(t)
+                val r = sin(t)
+                da -= v[s]*w*r
+                db += v[s]*w*c
+                dw += v[s]*(b[i]*c-a[i]*r-t*(a[i]*c+b[i]*r))
+            }
+            fun pull(dt: Double, dbias: Double) =
+                da*circuit(i,0.0,dt,dbias) + db*circuit(i,PI/2,dt,dbias)
+            g[3*i] = (pull(PI/2,0.0)-pull(-PI/2,0.0))/2
+            g[3*i+1] = (pull(0.0,PI/2)-pull(0.0,-PI/2))/2
+            g[3*i+2] = dw
         }
-        return result
     }
 }

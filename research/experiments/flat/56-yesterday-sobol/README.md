@@ -1,83 +1,115 @@
-# Yesterday QNN with shifted Sobol training points and weight averaging
+# Trainable quantum product network for eight meson integrals
 
-Run `./run.sh` here with JDK 21+, kotlinc and the local Yesterday simulator
-1.0.0 build. Override its location with an absolute `YESTERDAY_JAR`.
-Use Apache Commons Math 3.6.1 from the local Maven cache or set MATH_JAR
-to its absolute path. Only SobolSequenceGenerator is used from this package.
-Use `./run.sh --smoke` for eight units and 20 steps in a separate folder.
-Rerunning either profile replaces its files. No Python runtime is used.
+The directory retains its historical name. The current model uses stratified
+random inputs. The previous Sobol model and logs are in the mirror's
+`original/` folder. Its source is available in revision `54b31e7`.
 
-## Network
+## Reproduction
 
-The single hidden layer has 96 independent three-wire circuits. Each applies
-Ry(θ₀), CX(0,1), Ry(θ₁), CX(1,2), Ry(θ₂), then one data rotation Ry(aⱼ)
-on each wire. For input coordinate uⱼ the angle is atan(zⱼ) − π/2, where
-zⱼ = exp(ρⱼ)(uⱼ − cⱼ). The neuron output is the expectation of Z⊗Z⊗Z.
-Eight linear heads share the hidden layer. There are 1,632 trainable scalars
-(288 state angles, 288 centres, 288 log inverse widths and 768 weights).
-The network implementation is in [QuantumPrimitive.kt](QuantumPrimitive.kt).
+Use JDK 23, a Kotlin compiler supporting JVM target 22, and the local
+Yesterday 1.0.0 simulator JAR (override with absolute `YESTERDAY_JAR`).
+Put the same JDK on PATH and in JAVA_HOME. The default matrix backend is
+Apple Accelerate. Set `BLAS_LIB` to an absolute path to a compatible LP64
+CBLAS library on other systems. The native call only multiplies dense
+matrices for forward and reverse propagation.
 
-Training minimises the mean squared difference between mixed third derivatives
-and the eight pointwise targets, divided channelwise by the target RMS from
-2,048 separate points. The physical inputs match the Korobov and logarithmic
-maps and the finite cutoff in research/physics.py. No target integral enters
-scaling, parameter updates, stopping or model selection.
+Run both commands in order in this directory.
 
-Adam takes 10,240 steps on batches of 256 shifted Sobol points. Initial rates
-for the four groups above are 0.012, 0.004, 0.008 and 0.0009 with cosine
-decay. Use the mean of the last 512 parameter vectors (four for smoke). Seed 42 initialises the network,
-43 generates scaling points, 44 shifts all Sobol points modulo one, 5678 generates the fixed validation
-set (4,096), and 9876 generates the final test set (16,384).
+```sh
+./run.sh
+./run.sh --score
+```
 
-## Exact-state differentiation
+Training always initialises the four models from scratch. It overwrites
+their checkpoints and logs. Scoring is a separate invocation that rebuilds
+normalisation statistics from saved input coordinates and model parameters,
+checks the saved corner estimates by replaying the forward pass, then opens
+the finite-cutoff references. Rerun scoring after each training run to refresh
+the score files. Neither process loads the previous Sobol network.
 
-In the Heisenberg picture the data rotation maps Z to Z cos(a) − X sin(a).
-Its input derivative is exp(ρ)(Z − zX)/(1+z²)^(3/2). Taking one derivative
-on each wire gives a tensor product. Its eight Pauli expectations are computed
-from the same Yesterday state for all points in a batch. This identity avoids
-repeating state preparation at every point. Every update recomputes the state
-and uses ±π/2 parameter shifts in Yesterday for the three state angles.
-Other gradients use the chain rule. No spectral regression or linear solve
-is involved. All measurements are noiseless simulator expectations.
+## Physical inputs
 
-A two-unit audit checks every parameter against central differences of a
-scalar projection through complete circuits with shifted data angles.
-A separate check compares the trained network's mixed derivative with
-direct input shifts. Final integration uses complete Yesterday circuits at
-the eight cube corners. Only after saving the model and estimates does
-Output.kt read the finite-cutoff references.
+As in research/physics.py, t = exp(log(81) w) − 1 and the cutoff is 80.
+Use the simplex coordinates α₁ = u and α₂ = (1−u)v directly. This removes
+the former Korobov reparameterisation and its two weights. The remaining
+Jacobian is (1−u) log(81) (1+t). The eight channels and reference integrals
+are unchanged. Performance comparisons include this change of coordinates.
 
-## Saved artifacts
+## Architecture
 
-The mirrored results contain training.csv (per-step loss, occasional mean
-validation relative L2 and state angle displacement), run.json (configuration,
-audit and scores), model.npz (rows θ, c, ρ, weights in that order, channel
-scales and estimates), and integrals.csv (final digits and pointwise test
-relative L2 under the legacy column validation_relative_l2). Multiply each
-linear output by its stored scale to recover physical units.
+Three independent branches have 60, 44 and 46 two-qubit neurons.
+A neuron applies Ry(θ) on wire 0, CX(0,1), Ry(β) on wire 0, and Ry(ω(x−½))
+on wire 1. It returns the ZZ expectation. All θ, β and ω are randomly
+initialised and updated by Adam. The initial slopes are stratified by neuron
+index, with random offsets. There are no frozen neurons. The widths,
+optimiser schedule and connectivity are hyperparameters.
 
-After the full run, `./run.sh --audit` reloads the saved model and evaluates
-test residuals before and after resetting only the 288 state angles to their
-initial values. The output is angle-audit.csv. This checks dependence on
-the learned angles with all other parameters held fixed. It does not compare
-to a separately retrained classical model or a retrained frozen-angle model.
+Each neuron has just one input gate, so its exact response is
+a cos(ω(x−½)) + b sin(ω(x−½)). Yesterday computes a and b with data angles
+0 and π/2 after each update. This gives the input derivatives by the chain
+rule. State and readout gradients use ±π/2 parameter shifts in Yesterday.
+The model is classically simulable. No advantage from quantum hardware
+or from entanglement is inferred.
 
-parameter-audit.csv records counts and L2 distances from initialisation
-for all parameter groups. The last validation row uses the averaged parameters.
-Batch losses always describe the parameters before each Adam update.
+Each branch decorrelates its derivative activations with two passes of
+modified Gram–Schmidt and RMS scaling, differentiating through the operation.
+These input-only batch statistics are recomputed as the neurons change.
+They never use targets. The same linear transformations act on primitive
+values. Subtract the value at zero from each neuron's primitive **before**
+decorrelation. The mixed derivative is unchanged, and the primitive on
+any lower face is identically zero. The initial unanchored prototype lost
+precision when subtracting enormous unconstrained offsets in the corner
+sum. Anchoring fixed readout without changing the training objective.
 
-## Comparison with the previous Yesterday QNN
+The product layer multiplies one normalised neuron from each branch.
+Each of eight outputs has its own 60 × 44 × 46 array of trainable weights.
+The network has 450 circuit parameters and 971,520 classical output weights.
+The product structure allows efficient batched multiplication. It also
+makes this model much larger than the original network, and the number of
+output weights grows multiplicatively with dimension.
 
-The primary metric is the arithmetic mean of the eight absolute relative
-errors. Both runs used seed 42 and the same reference values.
+## Training and checks
 
-| Metric | Previous | This run |
-|---|---:|---:|
-| Mean relative error | 4.18619e-4 | 6.36536e-5 |
-| Maximum relative error | 1.04666e-3 | 2.03231e-4 |
-| Minimum / mean / maximum relative digits | 2.980 / 3.535 / 4.337 | 3.692 / 4.546 / 5.647 |
-| Mean test relative L2 | 0.01895 | 0.00928 |
-| Elapsed seconds inside JVM | 22.41 | 39.06 |
+Each seed defines a fresh stratified random training set with more points
+near the endpoints. Its Cartesian product contains 120 × 88 × 92 points.
+Each loss term compares a mixed derivative with one integrand value.
+The pseudo-Huber loss sqrt(1+e²)−1 has derivative e/sqrt(1+e²).
+A fresh random mask includes each point-channel pair with probability 0.75
+on each step. Gradients are rescaled by the inclusion probability.
+The branch parameters use Adam with exponential learning-rate decay.
+Output weights use SGD with rate 0.75. All groups update jointly for 160
+steps. No regression solver, quadrature weights, integral labels, analytic
+integration of harmonics or residual corrections are used. The answer
+comes from the alternating sum of network outputs at the eight corners.
 
-The wider layer, larger training budget, sampling and averaging changed
-together. The comparison does not isolate their individual effects.
+The data layout is a tensor product, and the learned neurons are sinusoidal.
+Feature decorrelation and the large linear head make this related to
+spectral approximation. Small residuals put the loss in its nearly quadratic
+regime. The experiment establishes the accuracy of this trained model,
+without establishing whether learning the frequencies is essential.
+
+* Audit.kt checks backpropagation by finite differences on a small network.
+  Each trained neuron also checks its input derivative against shifted circuits.
+* training.csv logs RMSE before each update and validation relative L2 every
+  five steps. The validation points guided pilot architecture choices.
+* parameter-audit.csv counts changed parameters relative to random initialisation.
+* reset.csv evaluates a separate 57³ test set with trained parameters,
+  with θ and β reset, then with all three branch parameters reset. This
+  intervention keeps the learned head and recomputes input statistics.
+* model.npz stores the trainable parameters, coordinates for normalisation,
+  estimates and test residuals. run.json records training metadata.
+* integrals.csv reports each relative error and −log10(error). summary.csv
+  reports minimum, mean and maximum digits and the largest relative error
+  for each seed. No averaging across models enters the integral estimates.
+
+## Recorded experiment
+
+The first three seeds were used in the readout diagnosis. Seed 42 was
+added after the lower-face correction. All four were subsequently trained
+from scratch with the same corrected code. Across the 32 comparisons with
+the saved finite-cutoff references, the largest relative discrepancy was
+2.536e-14 (rounded up). The mean of the per-channel relative L2 test errors
+was 2.65e-13. Resetting only θ and β increased it to 0.0357. All 971,970
+parameters changed in each run. The reset test measures dependence of the
+saved predictors on their final angles, not the accuracy of a separately
+trained model with fixed angles.
