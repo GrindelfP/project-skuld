@@ -1,0 +1,9 @@
+{
+"seed": 42, "width": 96, "batch": 256, "steps": 10240,
+"sampling": "shifted Sobol", "shift_seed": 44, "averaged_steps": 512,
+"parameters": 1632, "changed_state_angles": 288,
+"gradient_check_max_abs": 4.7986503659558366E-11, "initial_validation_l2": 1.0074952794419434,
+"test_sites": 16384, "model_circuit_calls": 6885120,
+"elapsed_seconds": 39.056842334,
+"digits": {"min":3.6920092672725353, "mean":4.545571976674005, "max":5.647105781433861}
+}
