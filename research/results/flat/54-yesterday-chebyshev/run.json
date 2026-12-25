@@ -1,0 +1,10 @@
+{
+  "degrees": [64, 48, 48],
+  "sizes": [80, 64, 64],
+  "training_sites": 327680,
+  "validation_sites": 512,
+  "condition_numbers": [41.37184897982291, 31.183007614582625, 31.183007614582625],
+  "circuit_evaluations": 1366016,
+  "elapsed_seconds": 4.065598125,
+  "digits": {"min":14.674873435665567, "mean":14.956243029186721, "max":15.8355695840191}
+}
