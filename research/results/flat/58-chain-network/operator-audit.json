@@ -1,0 +1,90 @@
+[
+  {
+    "seed": 1009,
+    "mode": "full",
+    "initial": "f71e32fd8634459fc30892a5e150e1ed96df20475e15809d9c63e622c5ce5d41",
+    "relative_nonadditivity": 0.00013525991081655468,
+    "scaled_projector_defects": [
+      0.12735955298420246,
+      0.12555677602738152,
+      0.12564154704268973
+    ]
+  },
+  {
+    "seed": 1013,
+    "mode": "full",
+    "initial": "0228b4207bb3f1bc4e885c217a6669e4eb14d244a5861adc906e55253dbead6b",
+    "relative_nonadditivity": 0.00022555725420910473,
+    "scaled_projector_defects": [
+      0.12689773146606634,
+      0.12711574551452126,
+      0.12798458660389564
+    ]
+  },
+  {
+    "seed": 1019,
+    "mode": "full",
+    "initial": "44b7a641604358c38e85a36d45f9e10caa876bcd0208a6f4c7df4c926390ea06",
+    "relative_nonadditivity": 0.0002385134959789786,
+    "scaled_projector_defects": [
+      0.1223637234836019,
+      0.12711807891195573,
+      0.1296187997682609
+    ]
+  },
+  {
+    "seed": 1021,
+    "mode": "full",
+    "initial": "307ca2d0216a406dfb6d21da0b35d4dc73cad60671ccae4ae523ecbb300c3806",
+    "relative_nonadditivity": 0.00026640417888938674,
+    "scaled_projector_defects": [
+      0.1257384582349481,
+      0.12747625822240455,
+      0.1266623997852516
+    ]
+  },
+  {
+    "seed": 1009,
+    "mode": "features",
+    "initial": "f71e32fd8634459fc30892a5e150e1ed96df20475e15809d9c63e622c5ce5d41",
+    "relative_nonadditivity": 0.0001519774512863745,
+    "scaled_projector_defects": [
+      0.1272242750360679,
+      0.12591900772321127,
+      0.12543527589590814
+    ]
+  },
+  {
+    "seed": 1013,
+    "mode": "features",
+    "initial": "0228b4207bb3f1bc4e885c217a6669e4eb14d244a5861adc906e55253dbead6b",
+    "relative_nonadditivity": 0.00022709201558252954,
+    "scaled_projector_defects": [
+      0.1268287729290221,
+      0.12683507673872577,
+      0.12793701429937443
+    ]
+  },
+  {
+    "seed": 1019,
+    "mode": "features",
+    "initial": "44b7a641604358c38e85a36d45f9e10caa876bcd0208a6f4c7df4c926390ea06",
+    "relative_nonadditivity": 0.00019980836079477158,
+    "scaled_projector_defects": [
+      0.12231530537463636,
+      0.12672927219913507,
+      0.1301397539169436
+    ]
+  },
+  {
+    "seed": 1021,
+    "mode": "features",
+    "initial": "307ca2d0216a406dfb6d21da0b35d4dc73cad60671ccae4ae523ecbb300c3806",
+    "relative_nonadditivity": 0.00027841263969995324,
+    "scaled_projector_defects": [
+      0.12555718122183188,
+      0.12735507324394815,
+      0.12674714361945905
+    ]
+  }
+]
