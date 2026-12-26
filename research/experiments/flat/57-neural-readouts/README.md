@@ -54,3 +54,9 @@ For spatial moments let P=A s²+B s+C+H d² and Q have linear and constant terms
 On s=1, x=(1+d)/2. Even edge moments reduce to integrals on [0,1] of d^a (U+H d²)^j (V+G d²)^k for a=0,2. Integrating the derivative of d^(a+1) times the polynomial product gives the boundary recurrence in readout.py. Symmetry gives the x and y moments as M_1/2 for W=1. Thus only six distinct values are expected among eight channels.
 
 The readout consumes only network parameters and domain metadata. No quadrature nodes, integrand calls, fitted residual corrections or reference values enter it. verify.py repeats the evaluation at 145 versus 110 decimal digits, checks all parameter masks, and tests frozen output stationarity. The scoring references use separate physical-coordinate quadrature at orders 48 and 60. Precision statements apply to the binary physical constants in physics.py and the specified finite cutoffs.
+
+## Post-experiment structural control
+
+Run `python structure_audit.py` after scoring. This separate diagnostic encodes the physical constants directly and must be excluded from neural results. In fact the two target polynomials are −D and R² and the two rates are ±log(1+T). For either polynomial A s²+B s+C+H d², take w=√A, v=√(−H), b=B/(2w), h=C−b², and k=√(1+exp(2r))/10. The existing readout then reproduces the archived references to the 40-digit reporting ceiling without training. See structure-audit.json for the comparison with fitted coefficients.
+
+The large full-versus-frozen gap establishes sensitivity to freezing random features. It cannot establish discovery of the functional form. Treat ridge as specialized parameter identification. The readout imposes equal x and y moments for every model, which already excludes asymmetric perturbations of the shared kernel.
