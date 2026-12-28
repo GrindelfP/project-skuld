@@ -124,7 +124,7 @@ def norm(a):
 STEPS = (14, 12, 12, 12)
 
 
-def optimize(points, system, p, mode, batches, verbose=False):
+def optimize(points, system, p, mode, batches, verbose=False, *, observe_group=None):
     if mode not in {"full", "features", "plain", "frozen", "fixed_mix"}:
         raise ValueError(mode)
     history = []
@@ -204,4 +204,6 @@ def optimize(points, system, p, mode, batches, verbose=False):
                 lam = 3.0e-3
                 continue
             lam = max(1.0e-10, lam * 0.1)
+        if observe_group is not None:
+            observe_group(group, p)
     return p, history

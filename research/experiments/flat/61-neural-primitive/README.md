@@ -1,5 +1,7 @@
 # Neural primitives for the finite-cutoff meson integrals
 
+**Status after the removal audit.** The stored estimates pass the numerical accuracy check. The necessity of the trained neural representation remains unconfirmed. Direct scalar coefficient fits on the same initially sampled functions meet the accuracy target with the same residual and endpoint readout. This limits the attribution of accuracy to the network. It does not establish that the full optimizer runs a separate integration algorithm.
+
 The method solves for six distinct primitives and nine auxiliary fields in one network. It uses the equal masses, equal external virtualities and channel powers of `physics.py`. The input is a coordinate along the integration interval. The training targets are local differential constraints derived from the physical expression. Evaluating the trained model at two endpoints gives all eight estimates.
 
 [Derivation and stability](derivation.md) · [Experimental design](protocol.md) · [Independent error certificate](certification.md)
@@ -88,3 +90,40 @@ Dropping the network and fitting the same nested expression directly still entai
 ## Reading the results
 
 `predictions.json` holds every primary forecast in the order of `physics.PARAM_SETS`. `digits.csv` records $-\log_{10}(|\widehat I-I|/|I|)$, and `summary.md` groups these by mode, channel and cutoff. A few raw scores exceed 16 because of small floating-point discrepancies. Use the worst case and the interval bounds in `enclosures.json` for accuracy claims. `weights.npz` uses keys of the form `{cutoff:g}_{seed}_{mode}_{array_index}`. The ten arrays alternate first-layer parameters and mixture matrices, followed by the shared bias and output matrix. `training.json` names its history fields. The tangent defect is the norm of the nonlinear residual change minus its linear prediction divided by the norm of that linear prediction, with the current robust weights applied. The end-of-run uniform grid includes the two training endpoints. It is a diagnostic only.
+
+
+## Retrospective removal audit
+
+Run these additional commands after the original archive is available. They write separate files prefixed with `removal` in the same results mirror. The original protocol and scored predictions stay unchanged.
+
+```sh
+python removal.py coefficients
+python removal.py zero
+python removal.py dictionary_ls
+python trajectory.py
+python score_removal.py
+```
+
+The earlier `frozen` control gives each output a choice of 15 fixed mixtures. To test whether 434 untrained first-layer functions alone suffice, set their shapes to the initial values and simultaneously remove the second sine. The expression then becomes
+
+$$
+Y=(h_0V+\beta)C=h_0A+d,\qquad A=VC,\qquad d=\beta C.
+$$
+
+Every pair of coefficients $A,d$ can be represented by choosing $C=I$. This is an exact statement for the **joint ablation**. The full model contains a sine between the two matrices. The ablation must be fitted afresh. Bypassing that sine on already trained weights answers a different question.
+
+The iterative controls use all 434 functions and a constant, with separate scalar coefficients for each output. They retain the original 600 points, 50 batches, group widths, pseudo-Huber scale rule, damping policy and endpoint differences. The damped steps operate directly on the active coefficient rows and intercept. There are no trainable frequencies, phases, exponential slopes, shared mixing matrix or nonlinear composition. The coefficients are linear parameters of the fields. Robust reweighting and acceptance still depend on the residual. This is a comparison of mechanisms at matched batch counts, with different parameter metrics and computational costs.
+
+* `coefficients` starts from the folded **initial** affine expression. `zero` starts all field coefficients at zero and uses only the sampled shapes.
+* `dictionary_ls` is a separate, direct unweighted linear fit. Column-pivoted QR on the centered function values stacked above their derivatives selects numerically independent functions before fitting. The constant is retained separately. The threshold is the leading absolute diagonal times machine epsilon times the larger matrix dimension. A second pivoted least-squares solve uses the full 600-point system with the same dimension-based relative tolerance. The QR and rank decisions apply only to this classical control.
+
+The replay checks every final array against the original archive. At the start of each group write $Y_0=\sin(z_0) C_0$. Use the **observed** increments of $V,\beta,C$ for that group to form
+
+$$
+Y_{\rm aff}=Y_0+\sin(z_0)\Delta C+
+\left[\cos(z_0)\odot(h_{0,g}\Delta V_g+\Delta\beta)\right]C_0.
+$$
+
+This ignores changes in first-layer shapes, higher orders of the sine and products of increments. Each stage restarts at the actual previous state. The relative defect is the Euclidean norm of $r(Y_{\rm aff})-r(Y_1)$ divided by the norm of $r(Y_1)-r(Y_0)$ on the diagnostic grid, where $Y_1$ is the actual end of the group. This diagnostic depends on the trained trajectory and cannot serve as an independent prediction.
+
+The scoring script verifies hashes, the affine identity and the coefficient Jacobian. It writes `removal.md` and `removal_digits.csv`. All new comparisons are retrospective on already scored problems. The claims concern the finite sample of tasks and seeds.
