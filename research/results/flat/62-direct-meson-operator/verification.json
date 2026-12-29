@@ -1,0 +1,498 @@
+{
+  "sha256": "5f47b4d79b6b1265ddc3894a88bbde1d6876ee625eada9fe7a4530a8111a57b1",
+  "max_scaled_jacobian_difference": 6.186380240119437e-16,
+  "models": {
+    "full-1163": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ],
+      "max_relative_difference_55dps": 1.069146134897345e-15,
+      "global_tangent_relative_defect": 1.6887229662338934
+    },
+    "full-2371": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ],
+      "max_relative_difference_55dps": 1.0989341265466542e-15,
+      "global_tangent_relative_defect": 2.305371711806598
+    },
+    "full-3541": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ],
+      "max_relative_difference_55dps": 2.7430617832326003e-15,
+      "global_tangent_relative_defect": 1.0903805470114694
+    },
+    "full-4721": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ],
+      "max_relative_difference_55dps": 1.3861826889160944e-15,
+      "global_tangent_relative_defect": 0.9512719379201976
+    },
+    "full-5843": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ],
+      "max_relative_difference_55dps": 1.2010308722802645e-15,
+      "global_tangent_relative_defect": 1.7198735729818788
+    },
+    "full-6971": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ],
+      "max_relative_difference_55dps": 1.7018364936348181e-15,
+      "global_tangent_relative_defect": 0.6833529595440423
+    },
+    "frozen-1163": {
+      "changes": [
+        0,
+        0,
+        78,
+        0,
+        0,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        36,
+        160,
+        220
+      ]
+    },
+    "frozen-2371": {
+      "changes": [
+        0,
+        0,
+        78,
+        0,
+        0,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        34,
+        160,
+        220
+      ]
+    },
+    "frozen-3541": {
+      "changes": [
+        0,
+        0,
+        78,
+        0,
+        0,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        28,
+        160,
+        220
+      ]
+    },
+    "frozen-4721": {
+      "changes": [
+        0,
+        0,
+        78,
+        0,
+        0,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        22,
+        160,
+        220
+      ]
+    },
+    "frozen-5843": {
+      "changes": [
+        0,
+        0,
+        78,
+        0,
+        0,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        27,
+        160,
+        220
+      ]
+    },
+    "frozen-6971": {
+      "changes": [
+        0,
+        0,
+        78,
+        0,
+        0,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        25,
+        160,
+        220
+      ]
+    },
+    "fixed_first-1163": {
+      "changes": [
+        0,
+        72,
+        78,
+        0,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "fixed_first-2371": {
+      "changes": [
+        0,
+        72,
+        78,
+        0,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "fixed_first-3541": {
+      "changes": [
+        0,
+        72,
+        78,
+        0,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "fixed_first-4721": {
+      "changes": [
+        0,
+        72,
+        78,
+        0,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "fixed_first-5843": {
+      "changes": [
+        0,
+        72,
+        78,
+        0,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "fixed_first-6971": {
+      "changes": [
+        0,
+        72,
+        78,
+        0,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_first-1163": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_first-2371": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_first-3541": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_first-4721": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_first-5843": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_first-6971": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_second-1163": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_second-2371": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_second-3541": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_second-4721": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_second-5843": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    },
+    "flat_second-6971": {
+      "changes": [
+        15,
+        72,
+        78,
+        21,
+        248,
+        192
+      ],
+      "max_relative_difference": 0.0,
+      "accepted_steps": [
+        155,
+        160,
+        220
+      ]
+    }
+  }
+}
